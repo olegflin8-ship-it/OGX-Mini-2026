@@ -15,7 +15,7 @@ void GeniusMaxFireHost::initialize(Gamepad& gamepad, uint8_t address, uint8_t in
 
 void GeniusMaxFireHost::process_report(Gamepad& gamepad, uint8_t address, uint8_t instance, const uint8_t* report, uint16_t len)
 {
-    if (len < 6)
+    if (len < 7)
     {
         tuh_hid_receive_report(address, instance);
         return;
@@ -44,23 +44,25 @@ void GeniusMaxFireHost::process_report(Gamepad& gamepad, uint8_t address, uint8_
         default:   break;
     }
 
-    // Основные кнопки face_1..4 (верхние 4 бита 4-го байта)
-    if (report[4] & 0x10) gp_in.buttons |= gamepad.MAP_BUTTON_X; // face_1 (button 0)
-    if (report[4] & 0x20) gp_in.buttons |= gamepad.MAP_BUTTON_A; // face_2 (button 1)
-    if (report[4] & 0x40) gp_in.buttons |= gamepad.MAP_BUTTON_B; // face_3 (button 2)
-    if (report[4] & 0x80) gp_in.buttons |= gamepad.MAP_BUTTON_Y; // face_4 (button 3)
+    // Основные кнопки 1-4 (нижние 4 бита 5-го байта)
+    if (report[5] & 0x01) gp_in.buttons |= gamepad.MAP_BUTTON_X; // Кнопка 1 (face_1)
+    if (report[5] & 0x02) gp_in.buttons |= gamepad.MAP_BUTTON_A; // Кнопка 2 (face_2)
+    if (report[5] & 0x04) gp_in.buttons |= gamepad.MAP_BUTTON_B; // Кнопка 3 (face_3)
+    if (report[5] & 0x08) gp_in.buttons |= gamepad.MAP_BUTTON_Y; // Кнопка 4 (face_4)
 
-    // Кнопки 4..11 (5-й байт)
-    if (report[5] & 0x01) gp_in.buttons |= gamepad.MAP_BUTTON_LB;    // shoulder_l (button 4)
-    if (report[5] & 0x02) gp_in.buttons |= gamepad.MAP_BUTTON_RB;    // shoulder_r (button 5)
-    if (report[5] & 0x10) gp_in.buttons |= gamepad.MAP_BUTTON_BACK;  // select (button 8)
-    if (report[5] & 0x20) gp_in.buttons |= gamepad.MAP_BUTTON_START; // start (button 9)
-    if (report[5] & 0x40) gp_in.buttons |= gamepad.MAP_BUTTON_L3;    // stick_l3 (button 10)
-    if (report[5] & 0x80) gp_in.buttons |= gamepad.MAP_BUTTON_R3;    // stick_r3 (button 11)
+    // Бамперы L1 / R1 (кнопки 5 и 6 в 5-м байте)
+    if (report[5] & 0x10) gp_in.buttons |= gamepad.MAP_BUTTON_LB; // Кнопка 5 (L1)
+    if (report[5] & 0x20) gp_in.buttons |= gamepad.MAP_BUTTON_RB; // Кнопка 6 (R1)
 
-    // Цифровые курки L2 / R2 (button 6 и button 7)
-    gp_in.trigger_l = (report[5] & 0x04) ? Range::MAX<uint8_t> : Range::MIN<uint8_t>;
-    gp_in.trigger_r = (report[5] & 0x08) ? Range::MAX<uint8_t> : Range::MIN<uint8_t>;
+    // Цифровые курки L2 / R2 (кнопки 7 и 8 в 5-м байте)
+    gp_in.trigger_l = (report[5] & 0x40) ? Range::MAX<uint8_t> : Range::MIN<uint8_t>;
+    gp_in.trigger_r = (report[5] & 0x80) ? Range::MAX<uint8_t> : Range::MIN<uint8_t>;
+
+    // Системные кнопки 9-12 (нижние 4 бита 6-го байта)
+    if (report[6] & 0x01) gp_in.buttons |= gamepad.MAP_BUTTON_BACK;  // Кнопка 9 (Select / Back)
+    if (report[6] & 0x02) gp_in.buttons |= gamepad.MAP_BUTTON_START; // Кнопка 10 (Start)
+    if (report[6] & 0x04) gp_in.buttons |= gamepad.MAP_BUTTON_L3;    // Кнопка 11 (нажатие левого стика)
+    if (report[6] & 0x08) gp_in.buttons |= gamepad.MAP_BUTTON_R3;    // Кнопка 12 (нажатие правого стика)
 
     // Аналоговые стики (оси 0..3)
     std::tie(gp_in.joystick_lx, gp_in.joystick_ly) = gamepad.scale_joystick_l(report[0], report[1]);
@@ -79,4 +81,3 @@ bool GeniusMaxFireHost::send_feedback(Gamepad& gamepad, uint8_t address, uint8_t
     manage_rumble(gamepad);
     return true;
 }
-
