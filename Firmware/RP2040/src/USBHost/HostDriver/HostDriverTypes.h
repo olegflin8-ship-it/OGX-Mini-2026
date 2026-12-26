@@ -12,6 +12,7 @@ enum class HostDriverType
     SWITCH,
     PSCLASSIC,
     DINPUT,
+    LOGITECH_DUAL_ACTION,
     PS3,
     PS4,
     PS5,
