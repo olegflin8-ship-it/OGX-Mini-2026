@@ -72,7 +72,7 @@ static const HardwareID DINPUT_IDS[] =
     {0x05AC, 0x022D}, // GameSir G4
     {0x05AC, 0x044D}, // GameSir G4 (alt)
     {0x05AC, 0x061A}, // GameSir T3 2.02
-    // GameSir G7 Pro (3537:1022) → dedicated GameSirG7ProHost (not DInput)
+    // GameSir G7 Pro (3537:1022) -> dedicated GameSirG7ProHost (not DInput)
     {0x3537, 0x1004}, // GameSir T4 Kaleid
     {0x3537, 0x1094}, // GameSir Tegenaria Lite
     // 8BitDo multi-mode (from SDL_GameControllerDB, HID fallback)
@@ -235,7 +235,6 @@ static const HardwareID DINPUT_IDS[] =
     {0x046D, 0xC21D}, // Logitech F310
     {0x046D, 0xC21E}, // Logitech F510
     {0x046D, 0xC21F}, // Logitech F710
-    {0x046D, 0xC216}, // Logitech Dual Action
     {0x046D, 0xC211}, // Logitech Cordless Wingman
     {0x046D, 0xCAD1}, // Logitech ChillStream
     {0x046D, 0xCAD2}, // Logitech Cordless Precision
@@ -447,6 +446,11 @@ static const HardwareID GAMESIR_G7_PRO_IDS[] =
     {0x3537, 0x1022}, // GameSir G7 Pro
 };
 
+static const HardwareID LOGITECH_DUAL_ACTION_IDS[] =
+{
+    {0x046D, 0xC216}, // Logitech Dual Action G-UF13A
+};
+
 #if defined(CONFIG_OGXM_DEBUG)
 /** Flydigi V1 vendor composite (shared by APEX 4 family). Debug probe only — identify via GET_INFO. */
 static const HardwareID FLYDIGI_APEX4_WUKONG_IDS[] =
@@ -478,6 +482,7 @@ static const HostTypeMap HOST_TYPE_MAP[] =
     { FLYDIGI_APEX4_WUKONG_IDS, sizeof(FLYDIGI_APEX4_WUKONG_IDS) / sizeof(HardwareID), HostDriverType::FLYDIGI_APEX4_WUKONG },
     { GAMESIR_CYCLONE2_IDS, sizeof(GAMESIR_CYCLONE2_IDS) / sizeof(HardwareID), HostDriverType::GAMESIR_CYCLONE2 },
 #endif
+    { LOGITECH_DUAL_ACTION_IDS, sizeof(LOGITECH_DUAL_ACTION_IDS) / sizeof(HardwareID), HostDriverType::LOGITECH_DUAL_ACTION },
     { DINPUT_IDS, sizeof(DINPUT_IDS) / sizeof(HardwareID), HostDriverType::DINPUT },
     { PS4_IDS, sizeof(PS4_IDS) / sizeof(HardwareID), HostDriverType::PS4 },
     { PS5_IDS, sizeof(PS5_IDS) / sizeof(HardwareID), HostDriverType::PS5 },
