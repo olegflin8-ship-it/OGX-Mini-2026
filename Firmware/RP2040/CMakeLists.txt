@@ -357,6 +357,7 @@ if(EN_USB_HOST)
         ${SRC}/USBHost/tuh_callbacks.cpp
         # HID
         ${SRC}/USBHost/HostDriver/DInput/DInput.cpp
+        ${SRC}/USBHost/HostDriver/LogitechDualAction/LogitechDualAction.cpp
         ${SRC}/USBHost/HostDriver/PSClassic/PSClassic.cpp
         ${SRC}/USBHost/HostDriver/SwitchWired/SwitchWired.cpp
         ${SRC}/USBHost/HostDriver/SwitchPro/SwitchPro.cpp
