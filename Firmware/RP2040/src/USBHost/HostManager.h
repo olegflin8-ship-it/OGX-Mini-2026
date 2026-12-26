@@ -33,6 +33,7 @@
 #include "USBHost/HostDriver/PSClassic/PSClassic.h"
 #include "USBHost/HostDriver/DInput/DInput.h"
 #include "USBHost/HostDriver/LogitechDualAction/LogitechDualAction.h"
+#include "USBHost/HostDriver/GeniusMaxFire/GeniusMaxFire.h"
 #include "USBHost/HostDriver/SwitchWired/SwitchWired.h"
 #include "USBHost/HostDriver/SwitchPro/SwitchPro.h"
 #include "USBHost/HostDriver/SwitchPro/Switch2ProHost.h"
@@ -183,6 +184,7 @@ public:
 				case HostDriverType::XBOX360W: type_name = "XBOX360W"; break;
 				case HostDriverType::DINPUT: type_name = "DINPUT"; break;
 				case HostDriverType::LOGITECH_DUAL_ACTION: type_name = "LOGITECH_DUAL_ACTION"; break;
+				case HostDriverType::GENIUS_MAXFIRE: type_name = "GENIUS_MAXFIRE"; break;
 				case HostDriverType::PS4: type_name = "PS4"; break;
 				case HostDriverType::PS5: type_name = "PS5"; break;
 				case HostDriverType::PS3: type_name = "PS3"; break;
@@ -239,6 +241,10 @@ public:
 			case HostDriverType::LOGITECH_DUAL_ACTION:
 				debug_printf("LOGITECH DUAL ACTION Loaded\n"); fflush(stdout);
 				interface.driver = std::make_unique<LogitechDualActionHost>(gp_idx);
+				break;
+			case HostDriverType::GENIUS_MAXFIRE:
+				debug_printf("GENIUS MAXFIRE Loaded\n"); fflush(stdout);
+				interface.driver = std::make_unique<GeniusMaxFireHost>(gp_idx);
 				break;
 			case HostDriverType::GAMESIR_G7_PRO:
 				/* Skip vendor/config HID (0xFFF0) — only claim Game Pad usage. */
