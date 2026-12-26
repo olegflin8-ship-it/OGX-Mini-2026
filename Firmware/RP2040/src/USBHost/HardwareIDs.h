@@ -451,21 +451,10 @@ static const HardwareID LOGITECH_DUAL_ACTION_IDS[] =
     {0x046D, 0xC216}, // Logitech Dual Action G-UF13A
 };
 
-#if defined(CONFIG_OGXM_DEBUG)
-/** Flydigi V1 vendor composite (shared by APEX 4 family). Debug probe only — identify via GET_INFO. */
-static const HardwareID FLYDIGI_APEX4_WUKONG_IDS[] =
+static const HardwareID GENIUS_MAXFIRE_IDS[] =
 {
-    {0x04B4, 0x2412}, // Flydigi V1 (APEX 4 / Wukong candidate — NOT unique to Wukong)
+    {0x0583, 0xA009}, // Genius MaxFire G-12U Vibration
 };
-
-/** GameSir Cyclone 2 wired PC/XInput identities (VID 0x3537 only with these PIDs). */
-static const HardwareID GAMESIR_CYCLONE2_IDS[] =
-{
-    {0x3537, 0x100B}, // pure XInput
-    {0x3537, 0x1053}, // composite Xbox + keyboard/mouse (some firmware)
-    {0x3537, 0x0575}, // yellow HID/Android — dedicated PASSIVE probe only (no app OUT)
-};
-#endif
 
 struct HostTypeMap
 {
@@ -483,6 +472,7 @@ static const HostTypeMap HOST_TYPE_MAP[] =
     { GAMESIR_CYCLONE2_IDS, sizeof(GAMESIR_CYCLONE2_IDS) / sizeof(HardwareID), HostDriverType::GAMESIR_CYCLONE2 },
 #endif
     { LOGITECH_DUAL_ACTION_IDS, sizeof(LOGITECH_DUAL_ACTION_IDS) / sizeof(HardwareID), HostDriverType::LOGITECH_DUAL_ACTION },
+    { GENIUS_MAXFIRE_IDS, sizeof(GENIUS_MAXFIRE_IDS) / sizeof(HardwareID), HostDriverType::GENIUS_MAXFIRE },
     { DINPUT_IDS, sizeof(DINPUT_IDS) / sizeof(HardwareID), HostDriverType::DINPUT },
     { PS4_IDS, sizeof(PS4_IDS) / sizeof(HardwareID), HostDriverType::PS4 },
     { PS5_IDS, sizeof(PS5_IDS) / sizeof(HardwareID), HostDriverType::PS5 },
@@ -494,4 +484,4 @@ static const HostTypeMap HOST_TYPE_MAP[] =
     { N64_IDS, sizeof(N64_IDS) / sizeof(HardwareID), HostDriverType::N64 },
 };
 
-#endif // _HW_ID_H_
+#endif // HARDWARE_IDS_H
