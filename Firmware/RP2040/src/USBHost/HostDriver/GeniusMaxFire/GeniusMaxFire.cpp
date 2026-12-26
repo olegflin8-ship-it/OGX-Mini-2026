@@ -44,11 +44,11 @@ void GeniusMaxFireHost::process_report(Gamepad& gamepad, uint8_t address, uint8_
         default:   break;
     }
 
-    // Основные кнопки 1-4 (нижние 4 бита 5-го байта)
-    if (report[5] & 0x01) gp_in.buttons |= gamepad.MAP_BUTTON_X; // Кнопка 1 (face_1)
-    if (report[5] & 0x02) gp_in.buttons |= gamepad.MAP_BUTTON_A; // Кнопка 2 (face_2)
-    if (report[5] & 0x04) gp_in.buttons |= gamepad.MAP_BUTTON_B; // Кнопка 3 (face_3)
-    if (report[5] & 0x08) gp_in.buttons |= gamepad.MAP_BUTTON_Y; // Кнопка 4 (face_4)
+    // Основные кнопки 1-4 (нижние 4 бита 5-го байта — исправленный порядок 1, 2, 3, 4)
+    if (report[5] & 0x01) gp_in.buttons |= gamepad.MAP_BUTTON_B; // Кнопка 1
+    if (report[5] & 0x02) gp_in.buttons |= gamepad.MAP_BUTTON_X; // Кнопка 2
+    if (report[5] & 0x04) gp_in.buttons |= gamepad.MAP_BUTTON_A; // Кнопка 3
+    if (report[5] & 0x08) gp_in.buttons |= gamepad.MAP_BUTTON_Y; // Кнопка 4
 
     // Бамперы L1 / R1 (кнопки 5 и 6 в 5-м байте)
     if (report[5] & 0x10) gp_in.buttons |= gamepad.MAP_BUTTON_LB; // Кнопка 5 (L1)
