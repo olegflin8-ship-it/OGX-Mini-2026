@@ -569,7 +569,8 @@ public:
 					!has_xinput;
 				/* PS3: invoke send_feedback on timer; driver rate-limits OUT to 1 Hz on PIO USB. */
 				const bool ps3_hid_periodic =
-					iface.driver_class == DriverClass::HID && iface.host_driver_type == HostDriverType::PS3;
+    			iface.driver_class == DriverClass::HID &&
+    			(iface.host_driver_type == HostDriverType::PS3 || iface.host_driver_type == HostDriverType::PS2_ADAPTER);
 				/* Switch Pro / Pro 2: init steps and idle rumble keepalive need periodic OUT on PIO USB. */
 				const bool switch_pro_hid_periodic =
 					iface.driver_class == DriverClass::HID &&
