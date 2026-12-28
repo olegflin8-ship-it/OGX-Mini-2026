@@ -63,6 +63,7 @@ jobs:
 
       - name: Checkout submodules
         run: |
+          git config submodule.Firmware/ESP32_Blueretro.update none
           .github/scripts/retry.sh 5 10m -- \
             git submodule update --init --recursive --depth 1
 
