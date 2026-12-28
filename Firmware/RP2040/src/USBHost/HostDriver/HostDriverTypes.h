@@ -14,6 +14,7 @@ enum class HostDriverType
     DINPUT,
     LOGITECH_DUAL_ACTION,
     GENIUS_MAXFIRE,
+    PS2_ADAPTER,
     PS3,
     PS4,
     PS5,
