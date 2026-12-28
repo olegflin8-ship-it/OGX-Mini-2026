@@ -156,21 +156,24 @@ void PS2AdapterHost::process_report(Gamepad& gamepad, uint8_t address, uint8_t i
 bool PS2AdapterHost::send_feedback(Gamepad& gamepad, uint8_t address, uint8_t instance)
 {
     static uint32_t last_rumble_ms = 0;
+    static uint8_t last_l = 0;
+    static uint8_t last_r = 0;
 
     uint32_t current_ms = time_us_32() / 1000;
-    
-    //Spamming set_report doesn't work, limit the rate
+    Gamepad::PadOut gp_out = gamepad.get_pad_out();
+    const bool changed = (gp_out.rumble_l != last_l) || (gp_out.rumble_r != last_r);
+
     if (init_state_.reports_enabled &&
-        current_ms - last_rumble_ms >= 300)
+        (changed || (current_ms - last_rumble_ms >= 300)))
     {
-        Gamepad::PadOut gp_out = gamepad.get_pad_out();
+        out_report_.rumble.right_duration   = (gp_out.rumble_r > 0) ? 20 : 0;
+        out_report_.rumble.right_motor_on   = (gp_out.rumble_r > 0) ? 1  : 0;
 
-        out_report_.rumble.right_duration    = (gp_out.rumble_r > 0) ? 20 : 0;
-        out_report_.rumble.right_motor_on    = (gp_out.rumble_r > 0) ? 1  : 0;
+        out_report_.rumble.left_duration    = (gp_out.rumble_l > 0) ? 20 : 0;
+        out_report_.rumble.left_motor_force = gp_out.rumble_l;
 
-        out_report_.rumble.left_duration     = (gp_out.rumble_l > 0) ? 20 : 0;
-        out_report_.rumble.left_motor_force  = gp_out.rumble_l;
-
+        last_l = gp_out.rumble_l;
+        last_r = gp_out.rumble_r;
         last_rumble_ms = current_ms;
 
         return send_control_xfer(address, &PS2AdapterHost::RUMBLE_REQUEST, reinterpret_cast<uint8_t*>(&out_report_), nullptr, 0);
