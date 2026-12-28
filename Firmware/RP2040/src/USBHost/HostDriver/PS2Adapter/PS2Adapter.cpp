@@ -176,6 +176,14 @@ bool PS2AdapterHost::send_feedback(Gamepad& gamepad, uint8_t address, uint8_t in
         last_r = gp_out.rumble_r;
         last_rumble_ms = current_ms;
 
+        // Пробуем отправить через Interrupt OUT (как это делает настоящая PS3)
+        // В PS3 OUT-репорте report_id = 0x01, а данные идут со второго байта структуры out_report_
+        const uint8_t* raw_out = reinterpret_cast<const uint8_t*>(&out_report_);
+        if (tuh_hid_send_report(address, instance, 0x01, raw_out + 1, sizeof(PS3::OutReport) - 1))
+        {
+            return true;
+        }
+        // Если у переходника нет OUT endpoint — откатываемся на Control Transfer
         return send_control_xfer(address, &PS2AdapterHost::RUMBLE_REQUEST, reinterpret_cast<uint8_t*>(&out_report_), nullptr, 0);
     }
     return true;
