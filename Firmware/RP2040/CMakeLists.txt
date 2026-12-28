@@ -360,6 +360,7 @@ if(EN_USB_HOST)
         ${SRC}/USBHost/HostDriver/DInput/DInput.cpp
         ${SRC}/USBHost/HostDriver/LogitechDualAction/LogitechDualAction.cpp
         ${SRC}/USBHost/HostDriver/GeniusMaxFire/GeniusMaxFire.cpp
+        ${SRC}/USBHost/HostDriver/PS2Adapter/PS2Adapter.cpp
         ${SRC}/USBHost/HostDriver/PSClassic/PSClassic.cpp
         ${SRC}/USBHost/HostDriver/SwitchWired/SwitchWired.cpp
         ${SRC}/USBHost/HostDriver/SwitchPro/SwitchPro.cpp
