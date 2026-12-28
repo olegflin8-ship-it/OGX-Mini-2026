@@ -16,20 +16,8 @@ static const HardwareID DINPUT_IDS[] =
 {
     {0x044F, 0xB324}, // ThrustMaster Dual Trigger (PS3 mode)
     {0x0738, 0x8818}, // MadCatz Street Fighter IV Arcade FightStick
-    {0x0810, 0x0003}, // Personal Communication Systems, Inc. Generic (PS2 -> USB)
-    {0x0810, 0x0001}, // Twin USB Joystick (PS2 -> USB)
     {0x146B, 0x0902}, // BigBen Interactive Wired Mini PS3 Game Controller
-    {0x2563, 0x0575}, // SHANWAN 2In1 USB Joystick
     {0x046D, 0xC218}, // Logitech RumblePad 2
-    // Sony PlayStation (adapters / DualShock 2)
-    {0x0E8F, 0x1009}, // Sony DualShock 2
-    {0x05E3, 0x0596}, // Sony PlayStation Adapter
-    {0x14FE, 0x232A}, // Sony PlayStation Adapter
-    {0x6666, 0x0667}, // Sony PlayStation Adapter
-    {0x04D9, 0x0F16}, // Sony PlayStation Controller Adapter
-    {0x0925, 0x1802}, // Elecom PlayStation Adapter (Mayflash OEM)
-    {0x120C, 0x0EF1}, // Brook PS2 Adapter
-    {0x120C, 0x0C31}, // Brook Super Converter
     // 8BitDo / Xbox HID fallbacks
     {0x2DC8, 0x3016}, // 8BitDo wired XInput (HID fallback)
     {0x2DC8, 0x3106}, // 8BitDo wired XInput (HID fallback)
