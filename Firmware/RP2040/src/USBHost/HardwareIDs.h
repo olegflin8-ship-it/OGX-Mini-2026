@@ -121,7 +121,6 @@ static const HardwareID GAMESIR_CYCLONE2_IDS[] =
 // PS3 controllers
 static const HardwareID PS3_IDS[] =
 {
-    {0x054C, 0x0268}, // Sony Dualshock 3 (Batoh)
     {0x7331, 0x0001}, // Sony DualShock 3 (alt/clone VID)
     {0x1532, 0x0402}, // Razer Panthera PS3
     {0x1A34, 0x0836}, // Afterglow PS3
@@ -289,6 +288,11 @@ static const HardwareID GENIUS_MAXFIRE_IDS[] =
     {0x0583, 0xA009}, // Genius MaxFire G-12U Vibration
 };
 
+static const HardwareID PS2_ADAPTER_IDS[] =
+{
+    {0x054C, 0x0268}, // PS2/PS1 -> PS3/USB Adapter
+};
+
 struct HostTypeMap
 {
     const HardwareID* ids;
@@ -306,6 +310,7 @@ static const HostTypeMap HOST_TYPE_MAP[] =
 #endif
     { LOGITECH_DUAL_ACTION_IDS, sizeof(LOGITECH_DUAL_ACTION_IDS) / sizeof(HardwareID), HostDriverType::LOGITECH_DUAL_ACTION },
     { GENIUS_MAXFIRE_IDS, sizeof(GENIUS_MAXFIRE_IDS) / sizeof(HardwareID), HostDriverType::GENIUS_MAXFIRE },
+    { PS2_ADAPTER_IDS, sizeof(PS2_ADAPTER_IDS) / sizeof(HardwareID), HostDriverType::PS2_ADAPTER },
     { DINPUT_IDS, sizeof(DINPUT_IDS) / sizeof(HardwareID), HostDriverType::DINPUT },
     { PS4_IDS, sizeof(PS4_IDS) / sizeof(HardwareID), HostDriverType::PS4 },
     { PS5_IDS, sizeof(PS5_IDS) / sizeof(HardwareID), HostDriverType::PS5 },
