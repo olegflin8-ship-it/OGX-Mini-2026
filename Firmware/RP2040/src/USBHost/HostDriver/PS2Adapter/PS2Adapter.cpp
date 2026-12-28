@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cstring>
 #include <tuple>
 
@@ -6,76 +7,173 @@
 
 #include "USBHost/HostDriver/PS2Adapter/PS2Adapter.h"
 
-void PS2AdapterHost::initialize(Gamepad& gamepad, uint8_t address, uint8_t instance, const uint8_t* report_desc, uint16_t desc_len)
+const tusb_control_request_t PS2AdapterHost::RUMBLE_REQUEST = 
 {
-    gamepad.set_analog_host(false);
-    has_prev_ = false;
+    .bmRequestType = 0x21,
+    .bRequest = 0x09, // SET_REPORT
+    .wValue = 0x0201,
+    .wIndex = 0x0000, 
+    .wLength = sizeof(PS3::OutReport)
+};
+
+void PS2AdapterHost::initialize(Gamepad& gamepad, uint8_t address, uint8_t instance, const uint8_t* report_desc, uint16_t desc_len) 
+{
+    gamepad.set_analog_host(true);
+    
+    std::memcpy(reinterpret_cast<uint8_t*>(&out_report_), 
+                PS3::DEFAULT_OUT_REPORT, 
+                std::min(sizeof(PS3::OutReport), sizeof(PS3::DEFAULT_OUT_REPORT)));
+
+    out_report_.leds_bitmap = 0x1 << (idx_ + 1);
+    out_report_.leds[idx_].time_enabled = 0xFF;
+
+    init_state_.out_report = &out_report_;
+    init_state_.dev_addr = address;
+    init_state_.stage = InitStage::RESP1;
+    init_state_.reports_enabled = false;
+    init_state_.init_buffer.fill(0);
+
+    tusb_control_request_t init_request =
+    {
+        .bmRequestType = 0xA1,
+        .bRequest = 0x01, // GET_REPORT
+        .wValue = (HID_REPORT_TYPE_FEATURE << 8) | 0xF2,
+        .wIndex = 0x0000,
+        .wLength = 17
+    };
+
+    send_control_xfer(address, &init_request, init_state_.init_buffer.data(), get_report_complete_cb, reinterpret_cast<uintptr_t>(&init_state_));
+
     tuh_hid_receive_report(address, instance);
+}
+
+bool PS2AdapterHost::send_control_xfer(uint8_t dev_addr, const tusb_control_request_t* request, uint8_t* buffer, tuh_xfer_cb_t complete_cb, uintptr_t user_data)
+{
+    tuh_xfer_s transfer = 
+    {
+        .daddr = dev_addr,
+        .ep_addr = 0x00,
+        .setup = request, 
+        .buffer = buffer,
+        .complete_cb = complete_cb, 
+        .user_data = user_data
+    };
+    return tuh_control_xfer(&transfer);
+}
+
+void PS2AdapterHost::get_report_complete_cb(tuh_xfer_s *xfer)
+{
+    InitState* init_state = reinterpret_cast<InitState*>(xfer->user_data);
+    if (init_state == nullptr || init_state->stage == InitStage::DONE)
+    {
+        return;
+    }
+
+    tusb_control_request_t init_request =
+    {
+        .bmRequestType = 0xA1,
+        .bRequest = 0x01, // GET_REPORT
+        .wValue = (HID_REPORT_TYPE_FEATURE << 8) | 0xF2,
+        .wIndex = 0x0000,
+        .wLength = 17
+    };
+
+    switch (init_state->stage)
+    {
+        case InitStage::RESP1:
+            init_state->stage = InitStage::RESP2;
+            send_control_xfer(init_state->dev_addr, &init_request, init_state->init_buffer.data(), get_report_complete_cb, xfer->user_data);
+            break;
+        case InitStage::RESP2:
+            init_state->stage = InitStage::RESP3;
+            init_request.wLength = 8;
+            send_control_xfer(init_state->dev_addr, &init_request, init_state->init_buffer.data(), get_report_complete_cb, xfer->user_data);
+            break;
+        case InitStage::RESP3:
+            init_state->stage = InitStage::DONE;
+            init_state->reports_enabled = true;
+            send_control_xfer(init_state->dev_addr, &PS2AdapterHost::RUMBLE_REQUEST, reinterpret_cast<uint8_t*>(init_state->out_report), nullptr, 0);
+            break;
+        default:
+            break;
+    }
 }
 
 void PS2AdapterHost::process_report(Gamepad& gamepad, uint8_t address, uint8_t instance, const uint8_t* report, uint16_t len)
 {
-    if (len < 7)
+    const PS3::InReport* in_report = reinterpret_cast<const PS3::InReport*>(report);
+    if (std::memcmp(&prev_in_report_, in_report, std::min(static_cast<size_t>(len), static_cast<size_t>(26))) == 0)
     {
         tuh_hid_receive_report(address, instance);
         return;
     }
 
-    const size_t cmp_len = (len < sizeof(prev_report_)) ? len : sizeof(prev_report_);
-    if (has_prev_ && std::memcmp(prev_report_, report, cmp_len) == 0)
+    Gamepad::PadIn gp_in;   
+
+    if (in_report->buttons[0] & PS3::Buttons0::DPAD_UP)    gp_in.dpad |= gamepad.MAP_DPAD_UP;
+    if (in_report->buttons[0] & PS3::Buttons0::DPAD_DOWN)  gp_in.dpad |= gamepad.MAP_DPAD_DOWN;
+    if (in_report->buttons[0] & PS3::Buttons0::DPAD_LEFT)  gp_in.dpad |= gamepad.MAP_DPAD_LEFT;
+    if (in_report->buttons[0] & PS3::Buttons0::DPAD_RIGHT) gp_in.dpad |= gamepad.MAP_DPAD_RIGHT;
+
+    if (in_report->buttons[0] & PS3::Buttons0::SELECT)   gp_in.buttons |= gamepad.MAP_BUTTON_BACK;
+    if (in_report->buttons[0] & PS3::Buttons0::START)    gp_in.buttons |= gamepad.MAP_BUTTON_START;
+    if (in_report->buttons[0] & PS3::Buttons0::L3)       gp_in.buttons |= gamepad.MAP_BUTTON_L3;
+    if (in_report->buttons[0] & PS3::Buttons0::R3)       gp_in.buttons |= gamepad.MAP_BUTTON_R3;
+    if (in_report->buttons[1] & PS3::Buttons1::L1)       gp_in.buttons |= gamepad.MAP_BUTTON_LB;
+    if (in_report->buttons[1] & PS3::Buttons1::R1)       gp_in.buttons |= gamepad.MAP_BUTTON_RB;
+    if (in_report->buttons[1] & PS3::Buttons1::TRIANGLE) gp_in.buttons |= gamepad.MAP_BUTTON_Y;
+    if (in_report->buttons[1] & PS3::Buttons1::CIRCLE)   gp_in.buttons |= gamepad.MAP_BUTTON_B;
+    if (in_report->buttons[1] & PS3::Buttons1::CROSS)    gp_in.buttons |= gamepad.MAP_BUTTON_A;
+    if (in_report->buttons[1] & PS3::Buttons1::SQUARE)   gp_in.buttons |= gamepad.MAP_BUTTON_X;
+    if (in_report->buttons[2] & PS3::Buttons2::SYS)      gp_in.buttons |= gamepad.MAP_BUTTON_SYS;
+
+    if (gamepad.analog_enabled())
     {
-        tuh_hid_receive_report(address, instance);
-        return;
+        gp_in.analog[gamepad.MAP_ANALOG_OFF_UP]    = in_report->up_axis;
+        gp_in.analog[gamepad.MAP_ANALOG_OFF_DOWN]  = in_report->down_axis;
+        gp_in.analog[gamepad.MAP_ANALOG_OFF_LEFT]  = in_report->left_axis;
+        gp_in.analog[gamepad.MAP_ANALOG_OFF_RIGHT] = in_report->right_axis;
+        gp_in.analog[gamepad.MAP_ANALOG_OFF_A]  = in_report->cross_axis;
+        gp_in.analog[gamepad.MAP_ANALOG_OFF_B]  = in_report->circle_axis;
+        gp_in.analog[gamepad.MAP_ANALOG_OFF_X]  = in_report->square_axis;
+        gp_in.analog[gamepad.MAP_ANALOG_OFF_Y]  = in_report->triangle_axis;
+        gp_in.analog[gamepad.MAP_ANALOG_OFF_LB] = in_report->l1_axis;
+        gp_in.analog[gamepad.MAP_ANALOG_OFF_RB] = in_report->r1_axis;
     }
 
-    Gamepad::PadIn gp_in;
+    gp_in.trigger_l = gamepad.scale_trigger_l(in_report->l2_axis);
+    gp_in.trigger_r = gamepad.scale_trigger_r(in_report->r2_axis);
 
-    // Байт 0: Треугольник, Круг, Крестик, Квадрат, L1, R1, L2, R2
-    if (report[0] & 0x01) gp_in.buttons |= gamepad.MAP_BUTTON_Y;  // Треугольник
-    if (report[0] & 0x02) gp_in.buttons |= gamepad.MAP_BUTTON_B;  // Круг
-    if (report[0] & 0x04) gp_in.buttons |= gamepad.MAP_BUTTON_A;  // Крестик
-    if (report[0] & 0x08) gp_in.buttons |= gamepad.MAP_BUTTON_X;  // Квадрат
-    if (report[0] & 0x10) gp_in.buttons |= gamepad.MAP_BUTTON_LB; // L1
-    if (report[0] & 0x20) gp_in.buttons |= gamepad.MAP_BUTTON_RB; // R1
-
-    // Цифровые курки L2 / R2 (биты 0x40 и 0x80 в байте 0)
-    gp_in.trigger_l = (report[0] & 0x40) ? Range::MAX<uint8_t> : Range::MIN<uint8_t>;
-    gp_in.trigger_r = (report[0] & 0x80) ? Range::MAX<uint8_t> : Range::MIN<uint8_t>;
-
-    // Байт 1: Select, Start, L3, R3
-    if (report[1] & 0x01) gp_in.buttons |= gamepad.MAP_BUTTON_BACK;  // Select
-    if (report[1] & 0x02) gp_in.buttons |= gamepad.MAP_BUTTON_START; // Start
-    if (report[1] & 0x04) gp_in.buttons |= gamepad.MAP_BUTTON_L3;    // L3
-    if (report[1] & 0x08) gp_in.buttons |= gamepad.MAP_BUTTON_R3;    // R3
-
-    // Байт 2: Крестовина Hat Switch (нижние 4 бита: 0=Up, 1=UpRight, ..., 7=UpLeft)
-    switch (report[2] & 0x0F)
-    {
-        case 0x00: gp_in.dpad |= gamepad.MAP_DPAD_UP;         break;
-        case 0x01: gp_in.dpad |= gamepad.MAP_DPAD_UP_RIGHT;   break;
-        case 0x02: gp_in.dpad |= gamepad.MAP_DPAD_RIGHT;      break;
-        case 0x03: gp_in.dpad |= gamepad.MAP_DPAD_DOWN_RIGHT; break;
-        case 0x04: gp_in.dpad |= gamepad.MAP_DPAD_DOWN;       break;
-        case 0x05: gp_in.dpad |= gamepad.MAP_DPAD_DOWN_LEFT;  break;
-        case 0x06: gp_in.dpad |= gamepad.MAP_DPAD_LEFT;       break;
-        case 0x07: gp_in.dpad |= gamepad.MAP_DPAD_UP_LEFT;    break;
-        default:   break;
-    }
-
-    // Аналоговые стики: байты 3-4 (левый), байты 5-6 (правый)
-    std::tie(gp_in.joystick_lx, gp_in.joystick_ly) = gamepad.scale_joystick_l(report[3], report[4]);
-    std::tie(gp_in.joystick_rx, gp_in.joystick_ry) = gamepad.scale_joystick_r(report[5], report[6]);
+    std::tie(gp_in.joystick_lx, gp_in.joystick_ly) = gamepad.scale_joystick_l(in_report->joystick_lx, in_report->joystick_ly);
+    std::tie(gp_in.joystick_rx, gp_in.joystick_ry) = gamepad.scale_joystick_r(in_report->joystick_rx, in_report->joystick_ry);
 
     gamepad.set_pad_in(gp_in);
 
-    std::memcpy(prev_report_, report, cmp_len);
-    has_prev_ = true;
-
     tuh_hid_receive_report(address, instance);
+    std::memcpy(&prev_in_report_, in_report, std::min(static_cast<size_t>(len), sizeof(PS3::InReport)));
 }
 
 bool PS2AdapterHost::send_feedback(Gamepad& gamepad, uint8_t address, uint8_t instance)
 {
-    manage_rumble(gamepad);
+    static uint32_t last_rumble_ms = 0;
+
+    uint32_t current_ms = time_us_32() / 1000;
+    
+    //Spamming set_report doesn't work, limit the rate
+    if (init_state_.reports_enabled &&
+        current_ms - last_rumble_ms >= 300)
+    {
+        Gamepad::PadOut gp_out = gamepad.get_pad_out();
+
+        out_report_.rumble.right_duration    = (gp_out.rumble_r > 0) ? 20 : 0;
+        out_report_.rumble.right_motor_on    = (gp_out.rumble_r > 0) ? 1  : 0;
+
+        out_report_.rumble.left_duration     = (gp_out.rumble_l > 0) ? 20 : 0;
+        out_report_.rumble.left_motor_force  = gp_out.rumble_l;
+
+        last_rumble_ms = current_ms;
+
+        return send_control_xfer(address, &PS2AdapterHost::RUMBLE_REQUEST, reinterpret_cast<uint8_t*>(&out_report_), nullptr, 0);
+    }
     return true;
 }
