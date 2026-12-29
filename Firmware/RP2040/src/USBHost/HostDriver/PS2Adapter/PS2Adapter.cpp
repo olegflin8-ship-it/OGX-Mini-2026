@@ -176,7 +176,7 @@ bool PS2AdapterHost::send_feedback(Gamepad& gamepad, uint8_t address, uint8_t in
         last_r = gp_out.rumble_r;
         last_rumble_ms = current_ms;
 
-        return tuh_hid_send_report(address, instance, 0x00, &out_report_, sizeof(PS3::OutReport));
+        return send_control_xfer(address, &PS2AdapterHost::RUMBLE_REQUEST, reinterpret_cast<uint8_t*>(&out_report_), nullptr, 0);
     }
     return true;
 }
