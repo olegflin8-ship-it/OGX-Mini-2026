@@ -164,26 +164,21 @@ bool PS2AdapterHost::send_feedback(Gamepad& gamepad, uint8_t address, uint8_t in
     const bool changed = (gp_out.rumble_l != last_l) || (gp_out.rumble_r != last_r);
 
     if (init_state_.reports_enabled &&
-        (changed || (current_ms - last_rumble_ms >= 300)))
+        (changed || (current_ms - last_rumble_ms >= 250)))
     {
-        out_report_.rumble.right_duration   = (gp_out.rumble_r > 0) ? 20 : 0;
-        out_report_.rumble.right_motor_on   = (gp_out.rumble_r > 0) ? 1  : 0;
+        out_report_.rumble.right_duration   = (gp_out.rumble_r > 0) ? 0xFF : 0;
+        out_report_.rumble.right_motor_on   = (gp_out.rumble_r > 0) ? 1    : 0;
 
-        out_report_.rumble.left_duration    = (gp_out.rumble_l > 0) ? 20 : 0;
+        out_report_.rumble.left_duration    = (gp_out.rumble_l > 0) ? 0xFF : 0;
         out_report_.rumble.left_motor_force = gp_out.rumble_l;
 
         last_l = gp_out.rumble_l;
         last_r = gp_out.rumble_r;
         last_rumble_ms = current_ms;
 
-        // Пробуем отправить через Interrupt OUT (как это делает настоящая PS3)
-        // В PS3 OUT-репорте report_id = 0x01, а данные идут со второго байта структуры out_report_
-        const uint8_t* raw_out = reinterpret_cast<const uint8_t*>(&out_report_);
-        if (tuh_hid_send_report(address, instance, 0x01, raw_out + 1, sizeof(PS3::OutReport) - 1))
-        {
-            return true;
-        }
-        // Если у переходника нет OUT endpoint — откатываемся на Control Transfer
+        // Вариант 1: сырой пакет с 0x01 в нулевом байте (report_id = 0)
+        tuh_hid_send_report(address, instance, 0x00, &out_report_, sizeof(PS3::OutReport));
+        // Вариант 2: Control Transfer SET_REPORT (0x0201) с длительностью 0xFF
         return send_control_xfer(address, &PS2AdapterHost::RUMBLE_REQUEST, reinterpret_cast<uint8_t*>(&out_report_), nullptr, 0);
     }
     return true;
