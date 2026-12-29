@@ -78,6 +78,24 @@ void GeniusMaxFireHost::process_report(Gamepad& gamepad, uint8_t address, uint8_
 
 bool GeniusMaxFireHost::send_feedback(Gamepad& gamepad, uint8_t address, uint8_t instance)
 {
-    manage_rumble(gamepad);
+    static uint32_t last_rumble_ms = 0;
+    static uint8_t last_l = 0;
+    static uint8_t last_r = 0;
+
+    uint32_t current_ms = time_us_32() / 1000;
+    Gamepad::PadOut gp_out = gamepad.get_pad_out();
+    const bool changed = (gp_out.rumble_l != last_l) || (gp_out.rumble_r != last_r);
+
+    if (changed || (gp_out.rumble_l > 0 || gp_out.rumble_r > 0) && (current_ms - last_rumble_ms >= 100))
+    {
+        // Классический 4-байтный пакет вибрации для чипов Padix / Rockfire (0583:A009)
+        uint8_t rumble_pkt[4] = { 0x51, gp_out.rumble_l, gp_out.rumble_r, 0x00 };
+
+        last_l = gp_out.rumble_l;
+        last_r = gp_out.rumble_r;
+        last_rumble_ms = current_ms;
+
+        return tuh_hid_send_report(address, instance, 0x00, rumble_pkt, sizeof(rumble_pkt));
+    }
     return true;
 }
