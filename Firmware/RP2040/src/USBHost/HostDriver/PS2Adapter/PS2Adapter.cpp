@@ -150,7 +150,7 @@ void PS2AdapterHost::process_report(Gamepad& gamepad, uint8_t address, uint8_t i
     gamepad.set_pad_in(gp_in);
 
     tuh_hid_receive_report(address, instance);
-    std::memcpy(&prev_in_report_, in_report, std::min(static_cast<size_t>(len), sizeof(PS3::InReport)));
+    std::memcpy(&prev_in_report_, in_report, std::min(static_cast<size_t>(len), static_cast<size_t>(sizeof(PS3::InReport))));
 }
 
 bool PS2AdapterHost::send_feedback(Gamepad& gamepad, uint8_t address, uint8_t instance)
@@ -176,10 +176,7 @@ bool PS2AdapterHost::send_feedback(Gamepad& gamepad, uint8_t address, uint8_t in
         last_r = gp_out.rumble_r;
         last_rumble_ms = current_ms;
 
-        // Вариант 1: сырой пакет с 0x01 в нулевом байте (report_id = 0)
-        tuh_hid_send_report(address, instance, 0x00, &out_report_, sizeof(PS3::OutReport));
-        // Вариант 2: Control Transfer SET_REPORT (0x0201) с длительностью 0xFF
-        return send_control_xfer(address, &PS2AdapterHost::RUMBLE_REQUEST, reinterpret_cast<uint8_t*>(&out_report_), nullptr, 0);
+        return tuh_hid_send_report(address, instance, 0x00, &out_report_, sizeof(PS3::OutReport));
     }
     return true;
 }
